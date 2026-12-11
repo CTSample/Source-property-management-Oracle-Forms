@@ -1,0 +1,51 @@
+MODULE PM_INSPECTION  -- Property Inspection Scheduling and Results
+FORMAT   Forms-style text specification (NOT a binary .fmb; for review)
+REQUIRES permission 'policies' to open; 'policies.write' to schedule or edit
+TARGET   Oracle Forms 6i client-server, Windows (unverified against a live runtime)
+TRIGGERS forms/triggers/PM_INSPECTION_triggers.sql
+STATUS   NEW form. Calls pm_inspections_pkg.schedule (signature checked against plsql/pm_inspections_pkg.pks by reading).
+
+BLOCK INSPECTIONS  (table PM_INSPECTIONS)
+  ITEM INSPECTION_ID  NUMBER         display  label="Primary key"
+  ITEM PROPERTY_ID    NUMBER         input    label="Property"        lov=LOV_PROPERTY
+  ITEM INSPECTOR_ID   NUMBER         input    label="Inspector"       lov=LOV_INSPECTOR
+  ITEM INSP_DATE      DATE           input    label="Inspection date"
+  ITEM RESULT         VARCHAR2(10)   list     label="Result"          values=PASS,FAIL,FOLLOWUP
+  ITEM NOTES          VARCHAR2(200)  input    label="Notes"
+
+BLOCK CONTROL  (no base table)
+  ITEM DATE_TEXT      VARCHAR2(20)   display  label="Date (text)"
+  ITEM WHEN_TEXT      VARCHAR2(12)   display  label="Scheduled / Completed"
+  ITEM PB_SCHEDULE    BUTTON         label="Schedule"
+  ITEM PB_QUERY       BUTTON         label="Find"
+  ITEM PB_CLOSE       BUTTON         label="Close"
+
+LOVS / RECORD GROUPS
+  LOV_PROPERTY   RG_PROPERTY   address and city, returns property_id
+  LOV_INSPECTOR  RG_INSPECTOR  active users, returns user_id
+  RG_RESULT      list items filled in WHEN-NEW-FORM-INSTANCE
+
+BUSINESS RULES (form-side checks; server rules are authoritative)
+  Inspection date is required and at most six months ahead.
+  A past inspection cannot stay at FOLLOWUP; record PASS or FAIL.
+  FAIL requires notes.
+  Inspections are never deleted (audit trail).
+
+TRIGGER WHEN-NEW-FORM-INSTANCE
+  PM_ROLE.need('policies'); protect block unless 'policies.write'; fill result list; apply GLOBAL.PM_PROPERTY_ID.
+
+TRIGGER ON-INSERT
+  pm_inspections_pkg.schedule(:INSPECTIONS.PROPERTY_ID, :INSPECTIONS.INSPECTOR_ID, :INSPECTIONS.INSP_DATE, :INSPECTIONS.INSPECTION_ID);
+
+TRIGGER WHEN-BUTTON-PRESSED PB_SCHEDULE
+  Validates the form, then calls pm_inspections_pkg.schedule and requeries.
+
+NAVIGATION
+  Opened from PM_POLICY (button PB_INSPECT) with GLOBAL.PM_PROPERTY_ID, or from the menu.
+
+ERRORS
+  ORA-20001..20004 are mapped by PM_ERR.handle_on_error to alerts.
+
+KNOWN LIMITS
+  The RESULT list (PASS, FAIL, FOLLOWUP) is built from DUAL to match the CHECK constraint on
+  PM_INSPECTIONS.result in sql/oracle/01_schema.sql; there is no lookup table for it.

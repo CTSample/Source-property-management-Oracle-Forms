@@ -1,0 +1,53 @@
+MODULE PM_CUST_SEARCH  -- Customer Search
+FORMAT   Forms-style text specification (NOT a binary .fmb; for review). Build in Forms Builder 6i.
+REQUIRES permission 'customers' (all four roles)
+TARGET   Oracle Forms 6i client-server, Windows (unverified against a live runtime)
+TRIGGERS forms/triggers/PM_CUST_SEARCH_triggers.sql
+SERVER   pm_customers_pkg.search (REF CURSOR), pm_customers_pkg.format_number
+REFERENCE Follows the reference "Customer Search" screen (dotnetthickclient_code,
+         frmCustomerSearch.vb): criteria Customer #, Last Name, Phone, Zip and "Include inactive";
+         a result grid; Open, New Customer, Policies and Close buttons; double-click opens the row.
+
+WINDOW W_SEARCH  document window, title "Customer Search"
+CANVAS C_SEARCH  content canvas 620 x 420 points
+
+BLOCK CRITERIA  (control block, single record, no base table)
+  ITEM CUSTOMER_NUMBER   VARCHAR2(10)  input  label="Customer #"   accepts "CUS0000123" or "123"
+  ITEM LAST_NAME         VARCHAR2(40)  input  label="Last Name"    prefix match
+  ITEM PHONE             VARCHAR2(20)  input  label="Phone"        digits matched anywhere
+  ITEM ZIP               VARCHAR2(10)  input  label="Zip"
+  ITEM INCLUDE_INACTIVE  check box     label="Include inactive"  checked=1 unchecked=0 default 0
+  ITEM PB_SEARCH         button "Search"   default button (Enter)
+  ITEM PB_CLEAR          button "Clear"
+
+BLOCK RESULTS  (control block, 12 records displayed, scroll bar, no base table, insert/update/delete off)
+  ITEM CUSTOMER_ID       NUMBER(10)    hidden
+  ITEM CUSTOMER_NUMBER   VARCHAR2(10)  display  width 70   prompt "Customer #"
+  ITEM DISPLAY_NAME      VARCHAR2(130) display  width 170  prompt "Name"
+  ITEM CITY              VARCHAR2(40)  display  width 90   prompt "City"
+  ITEM STATE             VARCHAR2(2)   display  width 25   prompt "St"
+  ITEM PHONE             VARCHAR2(20)  display  width 80   prompt "Phone"
+  ITEM RISK_TIER         VARCHAR2(12)  display  width 70   prompt "Tier"
+  ITEM STATUS            VARCHAR2(10)  display  width 55   prompt "Status"
+  ITEM ACTIVE_POLICIES   NUMBER(5)     display  width 40   prompt "Pol."
+  Current record visual attribute VA_CURRENT_ROW (highlight bar, as in the reference grid)
+
+BLOCK CONTROL  (control block)
+  ITEM ROW_COUNT         display  "n customer(s) found"  (capped at 200 by the server)
+  ITEM PB_OPEN           button "Open"
+  ITEM PB_NEW            button "New Customer"  enabled with customers.write
+  ITEM PB_POLICIES       button "Policies..."   enabled with policies
+  ITEM PB_CLOSE          button "Close"
+
+LAYOUT (C_SEARCH, points)
+  Frame "Search criteria"  10, 10, 600, 80   two rows of criteria, Search / Clear at the right
+  RESULTS grid             10, 100, 600, 260
+  Status line              10, 365, 300, 20  ROW_COUNT
+  Buttons                  Open, New Customer, Policies..., Close at y = 390
+
+NAVIGATION
+  Open / double-click: COPY customer_id to GLOBAL.PM_CUSTOMER_ID, CALL_FORM('PM_CUSTOMER').
+    CALL_FORM keeps this search open, so Close on PM_CUSTOMER returns to the result list (the
+    reference screen behaves the same way). The list is refreshed on return.
+  New Customer: GLOBAL.PM_CUSTOMER_MODE = 'NEW', CALL_FORM('PM_CUSTOMER').
+  Policies: GLOBAL.PM_CUSTOMER_ID + GLOBAL.PM_POLICY_MODE = 'QUERY', CALL_FORM('PM_POLICY').

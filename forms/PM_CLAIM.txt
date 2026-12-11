@@ -1,0 +1,41 @@
+MODULE PM_CLAIM  -- Claim Registration and Workflow
+FORMAT   Forms-style text specification (NOT a binary .fmb; for review)
+REQUIRES permission 'claims' (checked by pm_security.require_perm)
+TARGET   Oracle Forms 6i client-server, Windows (unverified against a live runtime)
+
+BLOCK CLAIMS  (table PM_CLAIMS)
+  ITEM CLAIM_ID       NUMBER         display  label="Primary key"
+  ITEM CLAIM_NO       VARCHAR2(20)   display  label="Claim number"
+  ITEM POLICY_ID      NUMBER         input    label="Policy"
+  ITEM LOSS_DATE      DATE           input    label="Loss date"
+  ITEM LOSS_TYPE      VARCHAR2(12)   list     label="Loss type"
+  ITEM DESCRIPTION    VARCHAR2(200)  input    label="Description"
+  ITEM STATUS         VARCHAR2(10)   display  label="Status"
+  ITEM RESERVE_AMT    NUMBER(12,2)   input    label="Reserve"
+  ITEM PAID_AMT       NUMBER(12,2)   display  label="Paid"
+
+BLOCK CONTROL  (control block, single record, no base table)
+  ITEM LOSS_TEXT      VARCHAR2(12)   display  label="Loss date (formatted)"
+  ITEM RESERVE_LEFT   NUMBER(12,2)   display  label="Reserve remaining"
+  ITEM TARGET_STATUS  VARCHAR2(10)   list     label="Next status"
+  ITEM PAY_AMT        NUMBER(12,2)   input    label="Payment amount"
+  ITEM PAY_ID         NUMBER         input    label="Payment id"
+  ITEM DECISION       VARCHAR2(10)   list     label="APPROVE / REJECT"
+
+OPEN MODES (globals read once with PM_NAV.take_global, then erased)
+  GLOBAL.PM_CLAIM_MODE = 'NEW'  -> FNOL: CREATE_RECORD, policy pre-filled from GLOBAL.PM_POLICY_ID
+  GLOBAL.PM_POLICY_ID set       -> query the claims of that policy
+  neither                       -> ENTER_QUERY
+
+TRIGGER WHEN-NEW-FORM-INSTANCE
+  pm_security.require_perm('claims'); then apply OPEN MODES above.
+
+TRIGGER WHEN-CREATE-RECORD
+  pm_claims_pkg.create_claim(:CLAIMS.POLICY_ID, :CLAIMS.LOSS_DATE, :CLAIMS.LOSS_TYPE, :CLAIMS.DESCRIPTION, :CLAIMS.RESERVE_AMT, :CLAIMS.CLAIM_ID, :CLAIMS.CLAIM_NO);
+
+TRIGGER PUSH-STATUS (button: Change status)
+  pm_claims_pkg.change_status(:CLAIMS.CLAIM_ID, :CONTROL.TARGET_STATUS);
+
+TRIGGER PUSH-PAYMENT (button: Request payment)
+  pm_claims_pkg.request_payment(:CLAIMS.CLAIM_ID, :CONTROL.PAY_AMT, :CONTROL.PAY_ID);
+

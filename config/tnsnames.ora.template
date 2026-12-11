@@ -1,0 +1,11 @@
+# tnsnames.ora.template - copy to tnsnames.ora and set HOST and SERVICE_NAME.
+# No credentials belong in this file.
+PMDEV =
+  (DESCRIPTION =
+    (ADDRESS_LIST =
+      (ADDRESS = (PROTOCOL = TCP)(HOST = <db-host>)(PORT = 1521))
+    )
+    (CONNECT_DATA =
+      (SERVICE_NAME = <service-name>)
+    )
+  )

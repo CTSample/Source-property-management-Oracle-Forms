@@ -1,0 +1,49 @@
+MODULE PM_MORATORIUM  -- Underwriting Moratoriums and Rate Tables
+FORMAT   Forms-style text specification (NOT a binary .fmb; for review). Build in Forms Builder 6i.
+REQUIRES permission 'policies' to view; 'policies.write' to declare, edit or lift
+TARGET   Oracle Forms 6i client-server, Windows (unverified against a live runtime)
+TRIGGERS forms/triggers/PM_MORATORIUM_triggers.sql
+SERVER   pm_underwriting.save_moratorium, pm_underwriting.lift_moratorium, pm_underwriting.is_blocked
+REFERENCE Reference Underwriting menu items "Moratoriums" and "Rate Tables"
+         (dotnetthickclient_code, frmMoratoriums.vb, frmRateTables.vb, Underwriting.Moratoriums).
+         The two screens are one form here with a tab canvas, a common 6i layout.
+         Rate Tables is read-only in this port (the reference edits rate factors; the port has a
+         single base rate per product in PM_PRODUCTS, so there is nothing more to edit).
+
+OPEN MODE
+  GLOBAL.PM_UW_TAB 'MORATORIUM' (default) or 'RATES' selects the starting tab page.
+
+WINDOW W_UW     document window, title "Underwriting"
+CANVAS C_UW_TAB tab canvas 620 x 400 points, pages TP_MORATORIUM ("Moratoriums") and TP_RATES ("Rate Tables")
+
+BLOCK MORATORIUMS  (base table PM_MORATORIUMS, 8 records, query on open; DML through ON-INSERT/ON-UPDATE)
+  ITEM MORATORIUM_ID  NUMBER(10)    hidden
+  ITEM NAME           VARCHAR2(80)  input    prompt "Name"        required
+  ITEM MOR_TYPE       VARCHAR2(12)  poplist  prompt "Applies to"  NEW_BUSINESS / RENEWAL / ALL
+  ITEM STATE          VARCHAR2(2)   poplist  prompt "State"       RG_STATE
+  ITEM PRODUCT_CODE   VARCHAR2(10)  input    prompt "Product"     LOV_PRODUCT (F9); blank = all products
+  ITEM START_DATE     DATE          input    prompt "From"        required
+  ITEM END_DATE       DATE          input    prompt "To"          blank = open-ended
+  ITEM ACTIVE_FLAG    CHAR(1)       display  prompt "Active"      Y / N
+  ITEM REASON         VARCHAR2(200) input    prompt "Reason"      shown in the detail area
+  ORDER BY active_flag DESC, start_date DESC
+  Delete not allowed (Lift keeps the history)
+
+BLOCK MOR_CONTROL
+  ITEM PB_NEW         button "Declare"        policies.write
+  ITEM PB_SAVE        button "Save"           policies.write
+  ITEM PB_LIFT        button "Lift"           policies.write, active rows only
+  ITEM SHOW_INACTIVE  check box "Show lifted" default unchecked
+  ITEM TEST_STATE     poplist   "Check state"
+  ITEM TEST_PRODUCT   poplist   "Product"
+  ITEM PB_TEST        button "Check"          shows whether new business / renewal is blocked today
+
+BLOCK RATES  (base table PM_PRODUCTS, query only, 6 records)
+  ITEM PRODUCT_CODE   display  prompt "Product"
+  ITEM PRODUCT_NAME   display  prompt "Description"
+  ITEM BASE_RATE      display  prompt "Base rate"   format 0.000000
+  ITEM SAMPLE_PREMIUM display (non-base) prompt "Premium: 300,000 value, built 1990, 1,000 ded."
+                      from pm_policies_pkg.calc_premium(300000, product, 1990, 1000) in POST-QUERY
+
+BLOCK CONTROL
+  ITEM PB_CLOSE       button "Close"

@@ -1,0 +1,90 @@
+MODULE PM_MAIN  -- Dashboard (MDI landing form and menu host)
+FORMAT   Forms-style text specification (NOT a binary .fmb; for review). Build in Forms Builder 6i.
+REQUIRES a completed login (GLOBAL.PM_LOGGED_IN = 'Y'); permissions control each tile and button
+TARGET   Oracle Forms 6i client-server, Windows (unverified against a live runtime)
+TRIGGERS forms/triggers/PM_MAIN_triggers.sql
+MENU     PM_MENU (forms/menus/PM_MENU.txt)
+SERVER   pm_dashboard.tiles, pm_dashboard.pending_referrals, pm_dashboard.my_tasks,
+         pm_dashboard.complete_task, pm_dashboard.add_task, pm_batch.run_nightly
+REFERENCE Layout follows the reference dashboard (dotnetthickclient_code, screens/dashboard and
+         frmDashboardMain.vb): window title "Property Insurance Claims Management - <user> - [Dashboard]",
+         four tiles (Open Claims, Active Policies, My Tasks, Overdue), a Quick Actions row
+         (New Quote, New FNOL, Customer Search, Claim Search, My Tasks, Reports) and a status bar
+         with user, role and date.
+
+WINDOW W_MAIN   document window inside the MDI frame, maximised, title "Dashboard"
+CANVAS C_DASH   content canvas 640 x 440 points (fits an 800 x 600 desktop of the era)
+CANVAS C_TASKS  stacked canvas over the lower half, shown by Quick Action "My Tasks"
+
+LAYOUT (C_DASH, points; x, y, width, height)
+  Frame "Summary"            10, 10, 620, 120
+    Tile 1 OPEN_CLAIMS        20, 35, 140, 80   bevel=RAISED, value font MS Sans Serif 24 bold
+    Tile 2 ACTIVE_POLICIES   170, 35, 140, 80
+    Tile 3 MY_TASKS          320, 35, 140, 80
+    Tile 4 OVERDUE           470, 35, 140, 80   value drawn with VA_ALERT (red) when > 0
+  Frame "Quick Actions"      10, 140, 620, 70
+    6 buttons, 95 x 30 each, starting at x=20, step 100, y=165
+  Frame "Underwriting"       10, 220, 300, 50
+    PENDING_REFERRALS text and PB_REFERRALS button (shown only with policies.write)
+  Item LAST_REFRESH          320, 235, 310, 20   display
+  Stacked C_TASKS            10, 280, 620, 150
+
+BLOCK DASH  (no base table, single record)
+  ITEM OPEN_CLAIMS        NUMBER        display  label="Open Claims"       format="999,990"
+  ITEM ACTIVE_POLICIES    NUMBER        display  label="Active Policies"   format="999,990"
+  ITEM MY_TASKS           NUMBER        display  label="My Tasks"          format="999,990"
+  ITEM OVERDUE            NUMBER        display  label="Overdue"           format="999,990"
+  ITEM OPEN_CLAIMS_NA     VARCHAR2(3)   display  value "n/a" when the role cannot see claims
+  ITEM ACTIVE_POLICIES_NA VARCHAR2(3)   display  value "n/a" when the role cannot see policies
+  ITEM PENDING_REFERRALS  VARCHAR2(60)  display
+  ITEM LAST_REFRESH       VARCHAR2(60)  display
+  ITEM QUICK_PROPERTY_ID  NUMBER        input    label="Property id (quick inspection)"
+  ITEM PB_NEW_QUOTE       BUTTON  label="New Quote"         permission='policies.write'
+  ITEM PB_NEW_FNOL        BUTTON  label="New FNOL"          permission='claims.write'
+  ITEM PB_CUST_SEARCH     BUTTON  label="Customer Search"   permission='customers'
+  ITEM PB_CLAIM_SEARCH    BUTTON  label="Claim Search"      permission='claims'
+  ITEM PB_MY_TASKS        BUTTON  label="My Tasks"          permission=(none)
+  ITEM PB_REPORTS         BUTTON  label="Reports"           permission='export'
+  ITEM PB_REFERRALS       BUTTON  label="Open queue"        permission='policies.write'
+  ITEM PB_REFRESH         BUTTON  label="Refresh"
+  ITEM PB_SCHEDULE_INSP   BUTTON  label="Schedule inspection (+7 days)"  permission='policies.write'
+  ITEM PB_BATCH           BUTTON  label="Nightly batch"     permission='batch'
+
+BLOCK TASKS  (no base table, multi-record, 6 rows visible, scroll bar; on canvas C_TASKS)
+  Filled from the REF CURSOR pm_dashboard.my_tasks by procedure load_tasks (form program unit).
+  ITEM TASK_ID     NUMBER        display  (hidden)
+  ITEM TITLE       VARCHAR2(100) display  label="Task"          width=330
+  ITEM DUE_DATE    DATE          display  label="Due"           format="DD-MON-YYYY"
+  ITEM OVERDUE_FLAG VARCHAR2(1)  display  label="Late"          VA_ALERT when 'Y'
+  ITEM PB_DONE     BUTTON                 label="Done"
+BLOCK TASK_NEW (no base table, single record; on canvas C_TASKS)
+  ITEM NEW_TITLE   VARCHAR2(100) input    label="New task"
+  ITEM NEW_DUE     DATE          input    label="Due"           default=SYSDATE+1
+  ITEM PB_ADD      BUTTON                 label="Add"
+  ITEM PB_HIDE     BUTTON                 label="Hide"
+
+TIMER T_REFRESH  300000 ms (5 minutes), repeat=yes; re-reads the tiles. Five minutes keeps the load
+                 on a shared 8i server small when 50+ clerks leave the dashboard open.
+
+PROGRAM UNITS (form level, in PM_MAIN_triggers.sql)
+  refresh_tiles   one call to pm_dashboard.tiles, then sets n/a markers and the overdue colour
+  load_tasks      fetches pm_dashboard.my_tasks into block TASKS
+
+TRIGGER PRE-FORM
+  Refuses to open without a login and returns to PM_LOGIN.
+
+TRIGGER WHEN-NEW-FORM-INSTANCE
+  Maximises the MDI window, sets the reference-style title, the status bar text, enables each
+  Quick Action by permission, calls refresh_tiles and starts T_REFRESH.
+
+NAVIGATION
+  Quick Actions use PM_NAV.open_form_checked (OPEN_FORM, ACTIVATE, NO_SESSION) so several forms stay open.
+  Mode hand-over in GLOBALs: PM_POLICY_MODE, PM_CLAIM_MODE, PM_CUSTOMER_MODE ('NEW' or 'QUERY').
+  Values hand-over: PM_CUSTOMER_ID, PM_POLICY_ID, PM_PROPERTY_ID (erased by the receiving form).
+
+ERRORS
+  PM_ERR.handle_on_error maps ORA-20001..20004.
+
+KNOWN LIMITS
+  A role change made while the user is signed in is not seen until the next login (permissions are cached).
+  The tiles are counts only; the reference's drill-down by clicking a tile is done with the Quick Actions.

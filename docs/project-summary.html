@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<title>Source-property-management-Oracle Forms - Project Summary</title>
+<style>
+  :root { --brand:#0b4f8a; --bg:#f4f6f9; --line:#d5dbe3; --ok:#1b6e3c; --warn:#8a5a00; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:14px/1.5 "Segoe UI",Helvetica,Arial,sans-serif; background:var(--bg); color:#1d2733; }
+  header { background:var(--brand); color:#fff; padding:22px 32px; }
+  header h1 { margin:0 0 4px; font-size:24px; }
+  header p { margin:0; opacity:.9; }
+  main { max-width:1100px; margin:24px auto; padding:0 24px 40px; }
+  h2 { font-size:18px; margin:30px 0 10px; color:var(--brand); border-bottom:2px solid var(--line); padding-bottom:4px; }
+  .kpis { display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:12px; }
+  .kpi { background:#fff; border:1px solid var(--line); border-radius:6px; padding:12px 14px; }
+  .kpi b { display:block; font-size:24px; color:var(--brand); }
+  .kpi span { font-size:12px; color:#5b6a7b; }
+  table { width:100%; border-collapse:collapse; background:#fff; border:1px solid var(--line); margin-bottom:6px; }
+  th { background:#e8edf3; text-align:left; padding:7px 10px; font-size:12px; text-transform:uppercase; letter-spacing:.03em; }
+  td { padding:6px 10px; border-top:1px solid #e7ebf0; }
+  td.n, th.n { text-align:right; font-variant-numeric:tabular-nums; }
+  tr.total td { font-weight:700; background:#f0f4f9; }
+  .bar { display:inline-block; height:9px; background:var(--brand); border-radius:2px; vertical-align:middle; }
+  .tag { display:inline-block; padding:1px 8px; border-radius:10px; font-size:12px; }
+  .ok { background:#e8f5ec; color:var(--ok); } .no { background:#fde8e8; color:#9b1c1c; } .warn { background:#fff6e0; color:var(--warn); }
+  .note { font-size:12px; color:#5b6a7b; margin:4px 0 0; }
+  .two { display:grid; grid-template-columns:1fr 1fr; gap:20px; }
+  @media (max-width:800px) { .two { grid-template-columns:1fr; } }
+  pre { background:#fff; border:1px solid var(--line); padding:12px 16px; border-radius:6px; overflow:auto; font-size:13px; }
+  footer { text-align:center; color:#6b7785; font-size:12px; padding:20px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Property Management &mdash; Oracle Forms 6i / Oracle 8i client-server</h1>
+  <p>Era 2000&ndash;2005 rebuild of the VB.NET WinForms + SQL Server reference (<code>dotnetthickclient_code</code>) &middot; UI-M011 &middot; report generated 11 December 2026</p>
+</header>
+<main>
+
+<h2>At a glance</h2>
+<div class="kpis">
+  <div class="kpi"><b>75</b><span>source files</span></div>
+  <div class="kpi"><b>11,049</b><span>total lines</span></div>
+  <div class="kpi"><b>8,803</b><span>lines of code (excl. docs)</span></div>
+  <div class="kpi"><b>12</b><span>Forms modules + 1 menu + 1 library</span></div>
+  <div class="kpi"><b>264</b><span>Forms triggers</span></div>
+  <div class="kpi"><b>17</b><span>Oracle tables</span></div>
+  <div class="kpi"><b>13 / 110</b><span>packages / public subprograms</span></div>
+  <div class="kpi"><b>0</b><span>checks run on Oracle or Forms</span></div>
+</div>
+<p class="note">Counted over the whole project folder excluding the two HTML reports in <code>docs/</code>. Comment lines are those starting with <code>--</code>, <code>REM</code>, <code>/*</code> or <code>#</code>.
+There are no binary <code>.fmb</code>/<code>.mmb</code>/<code>.pll</code> files: they can only be produced with Oracle Forms Builder 6i, which was not available.</p>
+
+<h2>Languages</h2>
+<table>
+  <tr><th>Language</th><th class="n">Files</th><th class="n">Lines</th><th class="n">Blank</th><th class="n">Comment</th><th class="n">Code</th><th>Share of code</th></tr>
+  <tr><td>SQL and PL/SQL, Oracle 8i server</td><td class="n">35</td><td class="n">6,279</td><td class="n">520</td><td class="n">384</td><td class="n">5,375</td><td><span class="bar" style="width:59.4%"></span> 59.4%</td></tr>
+  <tr><td>PL/SQL, Forms client (triggers, PM_LIB)</td><td class="n">13</td><td class="n">3,625</td><td class="n">362</td><td class="n">544</td><td class="n">2,719</td><td><span class="bar" style="width:30.1%"></span> 30.1%</td></tr>
+  <tr><td>Text specs (forms, menu, report layout)</td><td class="n">14</td><td class="n">773</td><td class="n">105</td><td class="n">3</td><td class="n">665</td><td><span class="bar" style="width:7.3%"></span> 7.3%</td></tr>
+  <tr><td>Markdown (docs)</td><td class="n">9</td><td class="n">297</td><td class="n">52</td><td class="n">0</td><td class="n">245</td><td><span class="bar" style="width:2.7%"></span> 2.7%</td></tr>
+  <tr><td>Windows batch (cmd)</td><td class="n">2</td><td class="n">59</td><td class="n">11</td><td class="n">18</td><td class="n">30</td><td><span class="bar" style="width:0.3%"></span> 0.3%</td></tr>
+  <tr><td>Net8 config (tnsnames)</td><td class="n">1</td><td class="n">11</td><td class="n">0</td><td class="n">2</td><td class="n">9</td><td>&lt;0.1%</td></tr>
+  <tr><td>Other (.gitignore)</td><td class="n">1</td><td class="n">5</td><td class="n">0</td><td class="n">0</td><td class="n">5</td><td>&lt;0.1%</td></tr>
+  <tr class="total"><td>Total</td><td class="n">75</td><td class="n">11,049</td><td class="n">1,050</td><td class="n">951</td><td class="n">9,048</td><td>100%</td></tr>
+</table>
+
+<h2>Components</h2>
+<table>
+  <tr><th>Component</th><th class="n">Files</th><th class="n">Lines</th><th class="n">Code</th><th>Origin</th></tr>
+  <tr><td>Stored PL/SQL packages (specs + bodies)</td><td class="n">26</td><td class="n">3,331</td><td class="n">2,599</td><td>hand-written</td></tr>
+  <tr><td>Form trigger PL/SQL (12 forms)</td><td class="n">12</td><td class="n">3,050</td><td class="n">2,252</td><td>hand-written</td></tr>
+  <tr><td>Seed and reference backfill data</td><td class="n">2</td><td class="n">2,193</td><td class="n">2,172</td><td>hand-written generator output, synthetic data only</td></tr>
+  <tr><td>Form module specs (blocks, items, canvases)</td><td class="n">12</td><td class="n">617</td><td class="n">531</td><td>hand-written</td></tr>
+  <tr><td>Forms PL/SQL library PM_LIB</td><td class="n">1</td><td class="n">575</td><td class="n">467</td><td>hand-written</td></tr>
+  <tr><td>Database triggers</td><td class="n">1</td><td class="n">374</td><td class="n">305</td><td>hand-written</td></tr>
+  <tr><td>Documentation (Markdown)</td><td class="n">9</td><td class="n">297</td><td class="n">245</td><td>hand-written</td></tr>
+  <tr><td>Schema DDL, lookups, reset</td><td class="n">4</td><td class="n">284</td><td class="n">233</td><td>hand-written</td></tr>
+  <tr><td>Install, grants, build and run scripts</td><td class="n">5</td><td class="n">167</td><td class="n">105</td><td>hand-written</td></tr>
+  <tr><td>Menu module PM_MENU</td><td class="n">1</td><td class="n">153</td><td class="n">131</td><td>hand-written</td></tr>
+</table>
+<p class="note">Business rules (customer number, risk tier, moratorium types, referral limit 250,000, payment approval) were ported by hand from the reference T-SQL and VB.NET; see <code>docs/reference-mapping.md</code>.</p>
+
+<h2>Structure metrics</h2>
+<div class="two">
+<table>
+  <tr><th colspan="2">Client (Oracle Forms 6i)</th></tr>
+  <tr><td>Form modules (text specs)</td><td class="n">12</td></tr>
+  <tr><td>Data / control blocks</td><td class="n">29</td></tr>
+  <tr><td>Form, block and item triggers</td><td class="n">264</td></tr>
+  <tr><td>Menu modules / PL/SQL library packages</td><td class="n">1 / 6</td></tr>
+  <tr><td>Roles enforced (menu + PM_ROLE)</td><td class="n">4</td></tr>
+</table>
+<table>
+  <tr><th colspan="2">Database (Oracle 8i)</th></tr>
+  <tr><td>Tables / views / indexes</td><td class="n">17 / 1 / 8</td></tr>
+  <tr><td>Sequences / row triggers</td><td class="n">14 / 17</td></tr>
+  <tr><td>Stored packages</td><td class="n">13</td></tr>
+  <tr><td>Public procedures / functions</td><td class="n">56 / 54</td></tr>
+  <tr><td>Seed INSERT statements</td><td class="n">2,133</td></tr>
+</table>
+</div>
+<table>
+  <tr><th>Seed data (synthetic)</th><th class="n">Rows</th><th>Seed data (synthetic)</th><th class="n">Rows</th></tr>
+  <tr><td>Users (salted hashes only)</td><td class="n">10</td><td>Claims</td><td class="n">150</td></tr>
+  <tr><td>Customers</td><td class="n">120</td><td>Claim payments</td><td class="n">103</td></tr>
+  <tr><td>Properties</td><td class="n">180</td><td>Invoices</td><td class="n">384</td></tr>
+  <tr><td>Policies</td><td class="n">180</td><td>Payments</td><td class="n">317</td></tr>
+  <tr><td>Coverages</td><td class="n">540</td><td>Inspections</td><td class="n">142</td></tr>
+</table>
+<p class="note">Tasks, referrals and moratoriums are generated by set-based INSERT &hellip; SELECT in <code>03_reference_backfill.sql</code>, so their row counts depend on the seeded data and are not counted above. Operational records seeded directly: 1,096.</p>
+
+<h2>Software and versions</h2>
+<table>
+  <tr><th>Area</th><th>Software</th><th>Version</th></tr>
+  <tr><td rowspan="3">Client runtime</td><td>Oracle Forms Runtime, client-server (<code>f60run</code>)</td><td>6i (6.0.8)</td></tr>
+  <tr><td>Oracle Net8 client (SQL*Net, <code>tnsnames.ora</code>)</td><td>8.1.7</td></tr>
+  <tr><td>Windows client</td><td>Windows 2000 / XP (era target)</td></tr>
+  <tr><td rowspan="2">Build</td><td>Oracle Forms Developer 6i (Forms Builder, <code>f60gen</code>)</td><td>6i (6.0.8)</td></tr>
+  <tr><td>Windows command shell (<code>compile_forms.bat</code>, <code>run_pm.bat</code>)</td><td>cmd.exe</td></tr>
+  <tr><td rowspan="3">Database</td><td>Oracle8i Enterprise / Standard Edition</td><td>8.1.7</td></tr>
+  <tr><td>SQL*Plus (<code>install.sql</code>, <code>create_app_users.sql</code>)</td><td>8.1.7</td></tr>
+  <tr><td>Network listener</td><td>Net8 TCP, port 1521</td></tr>
+  <tr><td>Third-party</td><td>Libraries, frameworks, runtimes</td><td>none</td></tr>
+</table>
+<p class="note">Versions are the targets declared in the source and docs (<code>docs/dependency-inventory.md</code>); no installed software was inspected, because none of these proprietary products are available in the environment that produced the project and none are bundled.</p>
+
+<h2>Architecture</h2>
+<pre>PM_MENU.mmx + PM_*.fmx  (12 forms, f60run on the Windows PC)
+   |  PM_LIB.plx: PM_MSG, PM_FMT, PM_ROLE, PM_ERR, PM_LOV, PM_NAV
+   |  ON-INSERT / ON-UPDATE / ON-DELETE call packages; no default DML on rule-bearing tables
+   |
+Net8 (SQL*Net) over TCP 1521   session user = personal Oracle account = PM_USERS.username
+   |
+PM_APP_ROLE                    SELECT on tables and PM_USERS_V, EXECUTE on packages, no DML
+   |
+Stored packages (PM_OWNER)     require_perm / has_perm checks; ORA-20xxx errors
+   |
+17 tables, 14 sequences        17 row triggers (audit columns, PM_AUDIT_LOG)</pre>
+
+<h2>Verification status</h2>
+<table>
+  <tr><th>Check</th><th>Result</th></tr>
+  <tr><td>Database install on Oracle 8i (<code>install.sql</code>, USER_ERRORS)</td><td><span class="tag no">not run &mdash; no Oracle 8i available</span></td></tr>
+  <tr><td>Forms generation (<code>f60gen</code>, .fmb &rarr; .fmx)</td><td><span class="tag no">not run &mdash; no Forms Builder 6i; specs are text</span></td></tr>
+  <tr><td>Running application (<code>f60run</code>, login per role, form walk-through)</td><td><span class="tag no">not run</span></td></tr>
+  <tr><td>Call signatures: every <code>pm_*.x(...)</code> call matched to a spec by name and argument count</td><td><span class="tag warn">static review only &mdash; no real mismatch</span></td></tr>
+  <tr><td>Form items vs table columns, and trigger <code>:BLOCK.ITEM</code> references vs specs</td><td><span class="tag warn">static review only &mdash; consistent</span></td></tr>
+  <tr><td>Oracle 8i syntax rules (no CASE, no scalar subqueries in static SQL, NEXTVAL via DUAL)</td><td><span class="tag warn">static review only</span></td></tr>
+  <tr><td>Table/package name clashes (ORA-00955), unset GLOBAL reads (FRM-40815)</td><td><span class="tag warn">static review only &mdash; fixed, none remain</span></td></tr>
+</table>
+<p class="note">Static checks are pattern-based scripts and reading; they cannot prove the code compiles. Results and the installer checklist are in <code>docs/test-record.md</code>.</p>
+
+</main>
+<footer>Source-property-management-Oracle Forms &middot; summary generated from the project source on 11 December 2026</footer>
+</body>
+</html>

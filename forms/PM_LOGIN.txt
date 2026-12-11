@@ -1,0 +1,38 @@
+MODULE PM_LOGIN  -- Application Logon
+FORMAT   Forms-style text specification (NOT a binary .fmb; for review)
+REQUIRES nothing to open (it is the first form); success is decided by the database LOGON
+TARGET   Oracle Forms 6i client-server, Windows (unverified against a live runtime)
+TRIGGERS forms/triggers/PM_LOGIN_triggers.sql
+STATUS   NEW form. Starts with the logon dialog suppressed (command line: logon=no; not verified against a Forms runtime).
+
+BLOCK LOGIN  (no base table, single record)
+  ITEM USERNAME       VARCHAR2(30)   input    label="User name"
+  ITEM PASSWORD       VARCHAR2(60)   input    label="Password"   conceal_data=TRUE
+  ITEM MESSAGE_TEXT   VARCHAR2(120)  display  label="Message"
+  ITEM PB_OK          BUTTON         label="Log in"      default_button=TRUE
+  ITEM PB_CANCEL      BUTTON         label="Cancel"      cancel_button=TRUE
+
+TIMER T_LOGIN  120000 ms, repeat=no; closes an idle login screen.
+
+FLOW
+  1 PRE-FORM clears GLOBAL.PM_ROLE, PM_USER_ID and sets PM_LOGIN_TRIES=0.
+  2 The user enters user name and password. The OK button is enabled only when both are entered.
+  3 PB_OK calls LOGON(username, password, FALSE). On failure the password is cleared, the attempt
+    counter increases, and after 3 attempts the form exits.
+  4 On success pm_security.current_role must return a role. If NULL the user is not active in PM_USERS:
+    LOGOUT and show an error.
+  5 PM_ROLE.load_session caches role and user id in GLOBALs, an audit row is written
+    (pm_security.audit('LOGIN', ...)), and NEW_FORM('PM_MAIN') is called.
+
+SECURITY NOTES
+  The password item conceals input, is cleared after every attempt, and is never copied to a GLOBAL,
+  an audit record or a message. No credentials are stored in this project.
+  Failed logons are limited on the client only; the database profile (FAILED_LOGIN_ATTEMPTS) is the real control.
+  The form cannot prove the identity of a user; it relies on the Oracle account.
+
+KEYS
+  Enter moves from user name to password to OK. Esc and F4 exit the application.
+
+ERRORS
+  Forms errors are shown on MESSAGE_TEXT rather than as alerts. ORA-01017 (invalid password) is not
+  distinguished from other failures on purpose, to avoid revealing which part was wrong.

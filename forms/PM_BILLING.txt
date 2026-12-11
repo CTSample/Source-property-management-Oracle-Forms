@@ -1,0 +1,35 @@
+MODULE PM_BILLING  -- Invoices and Batch
+FORMAT   Forms-style text specification (NOT a binary .fmb; for review)
+REQUIRES permission 'billing' (checked by pm_security.require_perm)
+TARGET   Oracle Forms 6i client-server, Windows (unverified against a live runtime)
+
+BLOCK INVOICES  (table PM_INVOICES)
+  ITEM INVOICE_ID     NUMBER         display  label="Primary key"
+  ITEM POLICY_ID      NUMBER         display  label="Policy"
+  ITEM DUE_DATE       DATE           display  label="Due date"
+  ITEM AMOUNT         NUMBER(12,2)   display  label="Amount"
+  ITEM STATUS         VARCHAR2(10)   display  label="Status"
+
+BLOCK CONTROL  (control block, single record, no base table)
+  ITEM AMOUNT_TEXT    VARCHAR2(20)   display  label="Amount (formatted)"
+  ITEM DUE_TEXT       VARCHAR2(12)   display  label="Due (formatted)"
+  ITEM DAYS_LATE      NUMBER         display  label="Days late"
+  ITEM PAY_AMT        NUMBER(12,2)   input    label="Payment amount"
+  ITEM PAY_METHOD     VARCHAR2(10)   list     label="Method (record group RG_METHOD)"
+  ITEM PAY_ID         NUMBER         display  label="Payment id (OUT)"
+  ITEM COUNT          NUMBER         display  label="Rows affected by the last job"
+
+HAND-OFF  GLOBAL.PM_POLICY_ID (optional; read once with PM_NAV.take_global, then queries)
+
+TRIGGER WHEN-NEW-FORM-INSTANCE
+  pm_security.require_perm('billing');
+
+TRIGGER PUSH-PAY (button: Record payment)
+  pm_billing.record_payment(:INVOICES.INVOICE_ID, :CONTROL.PAY_AMT, :CONTROL.PAY_METHOD, :CONTROL.PAY_ID);
+
+TRIGGER PUSH-OVERDUE (button: Run overdue job)
+  pm_billing.mark_overdue(:CONTROL.COUNT);
+
+TRIGGER PUSH-EXPIRE (button: Run expiry job)
+  pm_billing.expire_policies(:CONTROL.COUNT);
+

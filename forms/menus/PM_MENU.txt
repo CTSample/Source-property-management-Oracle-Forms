@@ -1,0 +1,153 @@
+MENU PM_MENU  -- Application menu module (attached to PM_MAIN and every PM_* form)
+FORMAT   Forms-style text specification (NOT a binary .mmb; for review). Build it in Forms Builder 6i
+         (Menu Editor) from this text, then compile with mmb60.
+TARGET   Oracle Forms 6i client-server, Windows (unverified against a live runtime)
+LIBRARY  PM_LIB (PM_ROLE, PM_NAV, PM_MSG are used by menu PL/SQL)
+SOURCE   Menu bar copied from the reference application (dotnetthickclient_code, frmMain.vb):
+         Policy | Claims | Underwriting | Billing | Admin | Help. A File menu is added because a
+         Forms MDI application needs Save / Log out / Exit on the menu bar (Windows convention of the era).
+NOTE     Role decisions come from pm_security.has_perm via PM_ROLE.can. The menu only enables or
+         disables items for usability; every action is re-checked on the server by require_perm.
+
+ROLES AND PERMISSIONS (from plsql/pm_security.pkb)
+  ADMIN        customers customers.write policies policies.write claims claims.write payments.approve audit export batch billing
+  ADJUSTER     customers policies claims claims.write payments.request export
+  UNDERWRITER  customers customers.write policies policies.write export billing
+  CLERK        customers customers.write
+
+MAIN MENU  (menu bar, left to right)
+  FILE | POLICY | CLAIMS | UNDERWRITING | BILLING | ADMIN | HELP
+
+MENU FILE
+  ITEM FILE_DASH      label="&Dashboard"         accelerator="Ctrl+D"   permission=(none)
+  ITEM FILE_SAVE      label="&Save"              accelerator="Ctrl+S"   permission=(none)
+  ITEM FILE_CLEAR     label="&Clear form"        accelerator="Shift+F5" permission=(none)
+  ITEM FILE_SEP1      separator
+  ITEM FILE_LOGOUT    label="&Log out"                                  permission=(none)
+  ITEM FILE_EXIT      label="E&xit"              accelerator="F4"       permission=(none)
+
+MENU POLICY                                   (reference: &Policy)
+  ITEM POL_CUST_SEARCH label="&Customer Search"   permission='customers'
+  ITEM POL_CUST_NEW    label="&New Customer"      permission='customers.write'
+  ITEM POL_SEP1        separator
+  ITEM POL_SEARCH      label="&Policy Search"     permission='policies'
+  ITEM POL_QUOTE       label="New &Quote"         permission='policies.write'
+  ITEM POL_SEP2        separator
+  ITEM POL_INSPECT     label="&Inspections"       permission='policies'
+
+MENU CLAIMS                                   (reference: &Claims)
+  ITEM CLM_SEARCH     label="Claim &Search"       permission='claims'
+  ITEM CLM_FNOL       label="New &FNOL"           permission='claims.write'
+  ITEM CLM_SEP1       separator
+  ITEM CLM_PAYREQ     label="Request &Payment"    permission='payments.request'
+  ITEM CLM_PAYDEC     label="&Approve Payments"   permission='payments.approve'
+
+MENU UNDERWRITING                             (reference: &Underwriting)
+  ITEM UW_REFERRALS   label="&Referral Queue"     permission='policies'
+  ITEM UW_MORATORIUM  label="&Moratoriums"        permission='policies'
+  ITEM UW_RATES       label="Rate &Tables"        permission='policies'
+
+MENU BILLING                                  (reference: &Billing)
+  ITEM BIL_INQUIRY    label="Billing &Inquiry"    permission='billing'
+  ITEM BIL_PAY        label="&Record Payment"     permission='billing'
+  ITEM BIL_SEP1       separator
+  ITEM BIL_REPORTS    label="Re&ports"            permission='export'
+
+MENU ADMIN                                    (reference: &Admin)
+  ITEM ADM_AUDIT      label="&Audit Viewer"       permission='audit'
+  ITEM ADM_BATCH      label="Run &Nightly Batch"  permission='batch'
+
+MENU HELP
+  ITEM HLP_ABOUT      label="&About"              permission=(none)
+
+NOT CARRIED OVER FROM THE REFERENCE (stated, not hidden)
+  Policy > Commission Statement, Admin > User Management, System Config, Lookup Maintenance have no form
+  in this project. Users are database accounts (see docs/deployment-profiles.md), so user management is
+  a DBA task. These items are left out of the menu rather than shown disabled.
+  Underwriting > Rate Tables opens a read-only view of PM_PRODUCTS (base rates) inside PM_MORATORIUM.
+
+MENU ITEM CODE (PL/SQL attached to each item, type PL/SQL)
+  -- Hand-over values go through GLOBALs, as in the rest of the application.
+  FILE_DASH:       -- PM_MAIN stays open behind the other forms; bring it forward instead of reopening it.
+                   IF ID_NULL(FIND_FORM('PM_MAIN')) THEN
+                     NEW_FORM('PM_MAIN');
+                   ELSE
+                     GO_FORM('PM_MAIN');
+                   END IF;
+  FILE_SAVE:       PM_NAV.save_changes;
+  FILE_CLEAR:      DO_KEY('CLEAR_FORM');
+  FILE_LOGOUT:     IF PM_MSG.confirm('Log out and return to the login screen?') THEN
+                     pm_security.audit('LOGOUT', 'USER', pm_security.current_user_id);
+                     LOGOUT;
+                     NEW_FORM('PM_LOGIN', NO_ROLLBACK);
+                   END IF;
+  FILE_EXIT:       PM_NAV.exit_with_check;
+
+  POL_CUST_SEARCH: PM_NAV.open_form_checked('PM_CUST_SEARCH', 'customers');
+  POL_CUST_NEW:    COPY('NEW', 'GLOBAL.PM_CUSTOMER_MODE');
+                   PM_NAV.open_form_checked('PM_CUSTOMER', 'customers.write');
+  POL_SEARCH:      COPY('QUERY', 'GLOBAL.PM_POLICY_MODE');
+                   PM_NAV.open_form_checked('PM_POLICY', 'policies');
+  POL_QUOTE:       COPY('NEW', 'GLOBAL.PM_POLICY_MODE');
+                   PM_NAV.open_form_checked('PM_POLICY', 'policies.write');
+  POL_INSPECT:     PM_NAV.open_form_checked('PM_INSPECTION', 'policies');
+
+  CLM_SEARCH:      COPY('QUERY', 'GLOBAL.PM_CLAIM_MODE');
+                   PM_NAV.open_form_checked('PM_CLAIM', 'claims');
+  CLM_FNOL:        COPY('NEW', 'GLOBAL.PM_CLAIM_MODE');
+                   PM_NAV.open_form_checked('PM_CLAIM', 'claims.write');
+  CLM_PAYREQ:      PM_NAV.open_form_checked('PM_CLAIM', 'payments.request');
+  CLM_PAYDEC:      PM_NAV.open_form_checked('PM_CLAIM', 'payments.approve');
+
+  UW_REFERRALS:    PM_NAV.open_form_checked('PM_REFERRAL', 'policies');
+  UW_MORATORIUM:   COPY('MORATORIUM', 'GLOBAL.PM_UW_TAB');
+                   PM_NAV.open_form_checked('PM_MORATORIUM', 'policies');
+  UW_RATES:        COPY('RATES', 'GLOBAL.PM_UW_TAB');
+                   PM_NAV.open_form_checked('PM_MORATORIUM', 'policies');
+
+  BIL_INQUIRY:     PM_NAV.open_form_checked('PM_BILLING', 'billing');
+  BIL_PAY:         PM_NAV.open_form_checked('PM_BILLING', 'billing');
+  BIL_REPORTS:     PM_NAV.open_form_checked('PM_REPORTS', 'export');
+
+  ADM_AUDIT:       PM_NAV.open_form_checked('PM_AUDIT', 'audit');
+  ADM_BATCH:       PM_NAV.open_form_checked('PM_REPORTS', 'batch');
+
+  HLP_ABOUT:       PM_MSG.info('Property Insurance Claims Management (Oracle Forms 6i client-server). ' ||
+                               'Signed in as ' || USER || ', role ' || PM_ROLE.role_code || '.');
+
+STARTUP CODE (menu module, runs when the menu loads)
+  -- Disable every item the current role does not hold. PM_ROLE.can caches each answer in a GLOBAL,
+  -- so this is one server call per distinct permission per session.
+  DECLARE
+    PROCEDURE gate(p_item IN VARCHAR2, p_perm IN VARCHAR2) IS
+    BEGIN
+      IF NOT PM_ROLE.can(p_perm) THEN
+        SET_MENU_ITEM_PROPERTY(p_item, ENABLED, PROPERTY_FALSE);
+      END IF;
+    END gate;
+  BEGIN
+    gate('POLICY.POL_CUST_SEARCH', 'customers');
+    gate('POLICY.POL_CUST_NEW', 'customers.write');
+    gate('POLICY.POL_SEARCH', 'policies');
+    gate('POLICY.POL_QUOTE', 'policies.write');
+    gate('POLICY.POL_INSPECT', 'policies');
+    gate('CLAIMS.CLM_SEARCH', 'claims');
+    gate('CLAIMS.CLM_FNOL', 'claims.write');
+    gate('CLAIMS.CLM_PAYREQ', 'payments.request');
+    gate('CLAIMS.CLM_PAYDEC', 'payments.approve');
+    gate('UNDERWRITING.UW_REFERRALS', 'policies');
+    gate('UNDERWRITING.UW_MORATORIUM', 'policies');
+    gate('UNDERWRITING.UW_RATES', 'policies');
+    gate('BILLING.BIL_INQUIRY', 'billing');
+    gate('BILLING.BIL_PAY', 'billing');
+    gate('BILLING.BIL_REPORTS', 'export');
+    gate('ADMIN.ADM_AUDIT', 'audit');
+    gate('ADMIN.ADM_BATCH', 'batch');
+  END;
+
+EXPECTED RESULT BY ROLE (design intent from the permission matrix, not tested)
+  ADMIN        all items enabled
+  ADJUSTER     Policy: Customer Search, Policy Search, Inspections. Claims: all except Approve Payments.
+               Underwriting: view items. Billing: Reports only. Admin: none.
+  UNDERWRITER  Policy: all. Claims: none. Underwriting: all. Billing: all. Admin: none.
+  CLERK        Policy: Customer Search and New Customer only. Everything else disabled.

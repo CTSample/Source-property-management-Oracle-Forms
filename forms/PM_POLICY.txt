@@ -1,0 +1,54 @@
+MODULE PM_POLICY  -- Policy Search / New Quote / Policy lifecycle
+FORMAT   Forms-style text specification (NOT a binary .fmb; for review). Build in Forms Builder 6i.
+REQUIRES permission 'policies' to open; 'policies.write' to quote, activate or cancel
+TARGET   Oracle Forms 6i client-server, Windows (unverified against a live runtime)
+TRIGGERS forms/triggers/PM_POLICY_triggers.sql
+SERVER   pm_policies_pkg.create_quote, pm_policies_pkg.activate, pm_policies_pkg.cancel, pm_policies_pkg.calc_premium
+         (create_quote calls pm_underwriting.check_moratorium, needs_referral and refer)
+REFERENCE Reference "Policy Search" and "New Quote" (dotnetthickclient_code, frmPolicySearch.vb,
+         frmQuoteEntry.vb). Behaviour kept from the reference:
+           - a quote in a state/product under an active NEW_BUSINESS moratorium is refused
+           - quotes with coverage limit >= 250,000 or a SUBSTANDARD customer are referred and
+             cannot be activated while the referral is PENDING
+           - DECLINED referrals cancel the quote
+
+OPEN MODES (hand-off globals, read once and erased by PM_NAV.take_global)
+  GLOBAL.PM_POLICY_MODE 'NEW'    New Quote: empty record; GLOBAL.PM_CUSTOMER_ID pre-fills the customer
+  GLOBAL.PM_POLICY_NO   <no>     one policy (from the Referral Queue)
+  GLOBAL.PM_CUSTOMER_ID <id>     that customer's policies (from PM_CUSTOMER or Customer Search)
+  none / 'QUERY'                 Enter Query mode (Policy Search)
+
+WINDOW W_POLICY  document window, title "Policy"
+CANVAS C_POLICY  content canvas 620 x 400 points
+
+BLOCK POLICIES  (base table PM_POLICIES, 6 records in the list section; insert through PB_QUOTE only)
+  ITEM POLICY_ID       NUMBER(10)    hidden
+  ITEM POLICY_NO       VARCHAR2(20)  display  label="Policy #"      query allowed
+  ITEM CUSTOMER_ID     NUMBER(10)    input    label="Customer"      LOV_CUSTOMER (KEY-LISTVAL)
+  ITEM PROPERTY_ID     NUMBER(10)    input    label="Property"      LOV_PROPERTY for that customer
+  ITEM PRODUCT_CODE    VARCHAR2(10)  poplist  label="Product"       RG_PRODUCT from PM_PRODUCTS
+  ITEM DEDUCTIBLE      NUMBER        poplist  label="Deductible"    500 / 1000 / 2500 / 5000
+  ITEM EFFECTIVE_DATE  DATE          input    label="Effective"     default today
+  ITEM COVERAGE_LIMIT  NUMBER(12,2)  display  label="Limit"         from the property value
+  ITEM PREMIUM         NUMBER(12,2)  display  label="Premium"
+  ITEM STATUS          VARCHAR2(10)  display  label="Status"        QUOTE / ACTIVE / CANCELLED / EXPIRED
+
+BLOCK CONTROL
+  ITEM PREMIUM_TEXT    display
+  ITEM EFFECTIVE_TEXT  display
+  ITEM STATUS_TEXT     display   "Quote - not yet in force" / "In force" / "Not in force"
+  ITEM REFERRAL_TEXT   display   latest referral status and decision note (VA_ALERT when PENDING)
+  ITEM REFUND          display   refund due after a cancellation
+  ITEM PB_QUOTE        button "Create Quote"   enabled for a new record with policies.write
+  ITEM PB_ACTIVATE     button "Activate"       QUOTE rows only
+  ITEM PB_CANCEL       button "Cancel Policy"  ACTIVE rows only
+  ITEM PB_CLAIM        button "Claims..."
+  ITEM PB_BILLING      button "Billing..."
+  ITEM PB_INSPECT      button "Inspections..."
+  ITEM PB_CLOSE        button "Close"
+
+LAYOUT (C_POLICY, points)
+  Detail frame        10, 10, 600, 170   current record items in two columns
+  Status frame        10, 185, 600, 45   STATUS_TEXT, REFERRAL_TEXT
+  List section        10, 235, 600, 120  POLICY_NO, CUSTOMER_ID, PRODUCT_CODE, PREMIUM, STATUS
+  Buttons             y = 365

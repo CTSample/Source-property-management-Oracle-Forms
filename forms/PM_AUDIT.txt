@@ -1,0 +1,36 @@
+MODULE PM_AUDIT  -- Audit Viewer
+FORMAT   Forms-style text specification (NOT a binary .fmb; for review). Build in Forms Builder 6i.
+REQUIRES permission 'audit' (ADMIN only; enforced again inside pm_audit on the server)
+TARGET   Oracle Forms 6i client-server, Windows (unverified against a live runtime)
+TRIGGERS forms/triggers/PM_AUDIT_triggers.sql
+SERVER   pm_audit.search, pm_audit.match_count, pm_audit.history
+REFERENCE Reference Admin > Audit Viewer (dotnetthickclient_code, frmAuditViewer.vb, Audit schema):
+         date range, user, entity and action filters over the audit trail, newest first.
+         Read-only: there is no edit or delete path to PM_AUDIT_LOG from any form.
+
+WINDOW W_AUDIT  document window, title "Audit Viewer"
+CANVAS C_AUDIT  content canvas 620 x 420 points
+
+BLOCK FILTER  (control block, single record)
+  ITEM DATE_FROM  DATE          input   default today - 7     required
+  ITEM DATE_TO    DATE          input   default today          required; range <= 92 days
+  ITEM USERNAME   VARCHAR2(30)  input   LOV_USER from PM_USERS_V
+  ITEM ENTITY     VARCHAR2(30)  poplist (any) / PM_CUSTOMERS / PM_POLICIES / PM_CLAIMS /
+                                        PM_PAYMENTS / PM_REFERRALS / PM_MORATORIUMS / PM_USERS
+  ITEM ACTION     VARCHAR2(30)  input   prefix, e.g. "REFERRAL_" or "LOGIN"
+  ITEM PB_SEARCH  button "Search"
+
+BLOCK LOG  (control block, 14 records, scroll bar, read only)
+  ITEM AUDIT_ID   NUMBER(10)    hidden
+  ITEM LOGGED_AT  DATE          display  width 95   format DD-MON-YYYY HH24:MI
+  ITEM USERNAME   VARCHAR2(30)  display  width 60
+  ITEM ACTION     VARCHAR2(30)  display  width 110
+  ITEM ENTITY     VARCHAR2(30)  display  width 90
+  ITEM ENTITY_ID  NUMBER(10)    display  width 55
+  ITEM DETAIL     VARCHAR2(200) display  width 180  tooltip shows full text
+
+BLOCK CONTROL
+  ITEM ROW_COUNT   display  "n row(s)" or "500 of n rows shown - narrow the filters"
+  ITEM PB_HISTORY  button "Record history"   all audit rows for the selected entity/id, oldest first
+  ITEM PB_BACK     button "Back to search"   visible after Record history
+  ITEM PB_CLOSE    button "Close"

@@ -1,0 +1,45 @@
+MODULE PM_REPORTS  -- Report Launcher
+FORMAT   Forms-style text specification (NOT a binary .fmb; for review)
+REQUIRES permission 'export'; the nightly batch button also needs 'batch'
+TARGET   Oracle Forms 6i client-server, Windows (unverified against a live runtime)
+TRIGGERS forms/triggers/PM_REPORTS_triggers.sql
+STATUS   NEW form. Calls pm_reports.claims_register_csv and pm_batch.run_nightly (checked by reading;
+         names and signatures were checked against plsql/*.pks by reading only).
+
+BLOCK CONTROL  (no base table, single record)
+  ITEM REPORT_CHOICE  VARCHAR2(20)   list     label="Report"       values=CLAIMS_REGISTER
+  ITEM DATE_FROM      DATE           input    label="From date"
+  ITEM DATE_TO        DATE           input    label="To date"
+  ITEM STATUS_FILTER  VARCHAR2(10)   list     label="Claim status (optional)"
+  ITEM ROWS_TEXT      VARCHAR2(80)   display  label="Result"
+  ITEM PB_RUN         BUTTON         label="Run"
+  ITEM PB_PRINT       BUTTON         label="Print"
+  ITEM PB_NIGHTLY     BUTTON         label="Run nightly batch"
+  ITEM PB_CLOSE       BUTTON         label="Close"
+
+RULES
+  From date is required and not after the to date.
+  The range is limited to 366 days.
+  Only the claims register is offered in this release.
+  The nightly batch button is disabled unless the role holds 'batch'.
+
+TRIGGER WHEN-NEW-FORM-INSTANCE
+  PM_ROLE.need('export'); default range is the last month; status list filled from a record group.
+
+TRIGGER WHEN-BUTTON-PRESSED PB_RUN
+  pm_reports.claims_register_csv(:CONTROL.DATE_FROM, :CONTROL.DATE_TO, v_lines, v_rows);
+
+TRIGGER WHEN-BUTTON-PRESSED PB_PRINT
+  Builds a parameter list and calls RUN_PRODUCT(REPORTS, 'claims_register', ...). It needs the Oracle Reports 6i
+  module claims_register.rdf next to the forms. Only its layout specification exists
+  (reports/claims_register.txt); the .rdf must be built in Reports Builder 6i.
+
+TRIGGER WHEN-BUTTON-PRESSED PB_NIGHTLY
+  pm_batch.run_nightly(NULL, v_failed) after a confirmation alert; v_failed is the count of failed steps.
+
+ERRORS
+  PM_ERR.handle_on_error maps ORA-20001..20004. A missing report file shows a generic alert.
+
+EXPORT SAFETY
+  CSV output must pass pm_csv.cell for each value (existing package) to neutralise formula injection.
+  Whether pm_reports does this is not verified here.

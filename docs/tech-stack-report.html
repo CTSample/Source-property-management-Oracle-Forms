@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Source-property-management-Oracle Forms - Technology Stack Report</title>
+  <style>
+    :root { color-scheme: light; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: #172b3b; background: #f3f6f9; }
+    * { box-sizing: border-box; }
+    body { margin: 0; line-height: 1.55; }
+    header { background: #16324f; color: #fff; padding: 48px 24px; }
+    header > div, main, footer { max-width: 1080px; margin: auto; }
+    h1 { margin: 8px 0; font-size: clamp(2rem, 5vw, 3rem); line-height: 1.15; }
+    header p { color: #d7e5ef; max-width: 750px; margin-bottom: 0; }
+    .eyebrow { color: #9ed5e8; font-size: .78rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
+    main { padding: 28px 20px 48px; }
+    section { background: #fff; border: 1px solid #dfe7ed; border-radius: 12px; margin-bottom: 20px; padding: 24px; }
+    h2 { color: #16324f; margin: 0 0 14px; font-size: 1.4rem; }
+    h3 { margin: 20px 0 8px; font-size: 1.05rem; }
+    p { margin: 8px 0 14px; }
+    .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 20px; }
+    .card { background: #fff; border: 1px solid #dfe7ed; border-radius: 10px; padding: 16px; }
+    .card strong { display: block; color: #16324f; font-size: 1.25rem; }
+    .card span { font-size: .85rem; color: #506575; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; min-width: 590px; }
+    th, td { padding: 12px; text-align: left; vertical-align: top; border-bottom: 1px solid #e6edf2; }
+    th { color: #526878; font-size: .78rem; text-transform: uppercase; letter-spacing: .05em; }
+    tr:last-child td { border-bottom: 0; }
+    code { background: #eef4f7; border-radius: 4px; padding: 2px 5px; font-size: .9em; overflow-wrap: anywhere; }
+    a { color: #17628b; }
+    ul { padding-left: 22px; margin: 8px 0; }
+    li { margin: 7px 0; }
+    .flow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 16px 0; }
+    .flow span { background: #edf5f8; border: 1px solid #d6e8ee; border-radius: 8px; padding: 10px 12px; font-size: .9rem; font-weight: 600; }
+    .flow b { color: #668393; }
+    .note { border-left: 4px solid #d9902b; background: #fff7e9; padding: 12px 16px; border-radius: 4px; }
+    .muted { color: #526878; font-size: .9rem; }
+    footer { padding: 0 20px 32px; color: #526878; font-size: .85rem; }
+    @media print { body { background: #fff; } header { padding: 20px; print-color-adjust: exact; } section, .card { break-inside: avoid; } }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <div class="eyebrow">Technology stack report</div>
+      <h1>Source-property-management<br>Oracle Forms</h1>
+      <p>Source-based inventory of the Windows client-server property insurance application (UI-M011, era 2000&ndash;2005) and its Oracle 8i database tier. Prepared 11 December 2026.</p>
+    </div>
+  </header>
+  <main>
+    <div class="cards">
+      <div class="card"><strong>Oracle Forms 6i</strong><span>Windows client-server UI</span></div>
+      <div class="card"><strong>PL/SQL</strong><span>Client triggers and stored packages</span></div>
+      <div class="card"><strong>Oracle 8i (8.1.7)</strong><span>Database and business rules</span></div>
+      <div class="card"><strong>Net8 / TCP 1521</strong><span>Two-tier connection</span></div>
+    </div>
+
+    <section>
+      <h2>Overview</h2>
+      <p>The project is a native two-tier Oracle Forms 6i application for Windows, written the way an Oracle shop built thick clients in 2000&ndash;2005. It is not a web application, a simulator, or a browser runtime. Twelve forms cover sign-on, a dashboard, customer search and maintenance, policy quotes, claims with payment approval, underwriting referrals, moratoriums, billing, property inspections, reports and the audit log. The module list and business rules follow the reference VB.NET WinForms + SQL Server thick client (<code>dotnetthickclient_code</code>).</p>
+      <div class="flow" aria-label="Application architecture">
+        <span>Forms 6i runtime (f60run) + PM_MENU</span><b aria-hidden="true">&rarr;</b>
+        <span>PM_LIB client PL/SQL</span><b aria-hidden="true">&rarr;</b>
+        <span>Net8 (SQL*Net) TCP 1521</span><b aria-hidden="true">&rarr;</b>
+        <span>Oracle 8i PL/SQL packages</span><b aria-hidden="true">&rarr;</b>
+        <span>17 PM_* tables</span>
+      </div>
+      <p class="muted">There is no middle tier: each PC connects straight to the database with the user's own Oracle account. Sources: <a href="../README.md">project README</a>, <a href="architecture.md">architecture.md</a>, <a href="reference-mapping.md">reference-mapping.md</a>.</p>
+    </section>
+
+    <section>
+      <h2>Client application stack</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Layer</th><th>Technology / configuration</th><th>Role and evidence</th></tr></thead>
+          <tbody>
+            <tr><td>UI framework</td><td>Oracle Forms 6i, client-server mode, MDI window</td><td>12 form modules described as text specs (blocks, items, canvases, LOVs). <a href="../forms/README.md">forms/README.md</a> &middot; <a href="../forms/">forms/PM_*.txt</a></td></tr>
+            <tr><td>Client language</td><td>PL/SQL (Forms 6i PL/SQL engine)</td><td>264 form, block and item triggers: WHEN-BUTTON-PRESSED, POST-QUERY, ON-INSERT / ON-UPDATE / ON-DELETE and so on. <a href="../forms/triggers/">forms/triggers/</a></td></tr>
+            <tr><td>Shared library</td><td>PL/SQL library PM_LIB (.pll &rarr; .plx)</td><td>Packages PM_MSG, PM_FMT, PM_ROLE, PM_ERR, PM_LOV, PM_NAV: messages, formatting, role checks, ORA-20xxx error mapping, record groups, safe GLOBAL handling. <a href="../forms/lib/PM_LIB.pll.sql">PM_LIB.pll.sql</a></td></tr>
+            <tr><td>Menu</td><td>Forms menu module PM_MENU (.mmb &rarr; .mmx)</td><td>Menu items enabled by permission through <code>pm_security.has_perm</code>. <a href="../forms/menus/PM_MENU.txt">PM_MENU.txt</a></td></tr>
+            <tr><td>Build</td><td>Forms Builder 6i; <code>f60gen</code> batch generation</td><td>Library, then menu, then 12 forms. Connect string from <code>PM_USERID</code>; no password stored. <a href="../install/compile_forms.bat">compile_forms.bat</a></td></tr>
+            <tr><td>Launch</td><td><code>f60run module=PM_LOGIN</code></td><td>No userid on the command line; PM_LOGIN calls <code>LOGON()</code> with the user's own account. <a href="../install/run_pm.bat">run_pm.bat</a></td></tr>
+            <tr><td>Connectivity</td><td>Oracle Net8 client 8.1.7, <code>tnsnames.ora</code> alias PMDEV</td><td>TCP port 1521; template has placeholders only, no credentials. <a href="../config/tnsnames.ora.template">tnsnames.ora.template</a></td></tr>
+            <tr><td>Report layout</td><td>Fixed-width text layout; CSV export via <code>pm_csv</code> / <code>pm_reports</code></td><td>Claims register sample. <a href="../reports/claims_register.txt">claims_register.txt</a></td></tr>
+            <tr><td>Dependencies</td><td>Oracle products only</td><td>No third-party libraries, ActiveX/OCX controls or Java beans are used.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section>
+      <h2>Database tier</h2>
+      <p>All business rules and authorization live in the database. Forms triggers collect input, call a package and display the result.</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Component</th><th>Technology</th><th>Purpose</th></tr></thead>
+          <tbody>
+            <tr><td>Database</td><td>Oracle8i 8.1.7, schema owner PM_OWNER</td><td>17 tables, 1 view, 14 sequences, 8 indexes. <a href="../sql/oracle/01_schema.sql">01_schema.sql</a> &middot; <a href="../sql/oracle/01b_reference_ddl.sql">01b_reference_ddl.sql</a></td></tr>
+            <tr><td>Business packages</td><td>13 PL/SQL packages (56 public procedures, 54 functions)</td><td>pm_security, pm_validation, pm_csv, pm_customers_pkg, pm_underwriting, pm_policies_pkg, pm_claims_pkg, pm_billing, pm_inspections_pkg, pm_reports, pm_batch, pm_dashboard, pm_audit. <a href="../plsql/">plsql/</a></td></tr>
+            <tr><td>Row triggers</td><td>17 database triggers</td><td>Key and audit columns, change audit to PM_AUDIT_LOG, delete guards. <a href="../plsql/triggers.sql">triggers.sql</a></td></tr>
+            <tr><td>Install</td><td>SQL*Plus 8.1.7 script</td><td>Reset, DDL, lookups, packages, triggers, seed, backfill. <a href="../install/install.sql">install.sql</a></td></tr>
+            <tr><td>Authorization</td><td>Role PM_APP_ROLE, public synonyms</td><td>SELECT on tables and PM_USERS_V, EXECUTE on packages, no direct DML; PM_USERS not granted. <a href="../install/create_app_users.sql">create_app_users.sql</a></td></tr>
+            <tr><td>Batch</td><td><code>pm_batch.run_nightly</code></td><td>Overdue invoices and policy expiry; meant for DBMS_JOB or an OS scheduler calling SQL*Plus (not configured).</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <h3>Identity and roles</h3>
+      <ul>
+        <li>The Oracle session user must match an active <code>PM_USERS</code> row, which gives the role: ADMIN, ADJUSTER, UNDERWRITER or CLERK. Package entry points call <code>pm_security.require_perm</code>.</li>
+        <li><code>PM_USERS</code> stores a per-user salt, an iterated hash and lockout counters. No plaintext or initial passwords exist anywhere in the project.</li>
+        <li>Ten synthetic users are seeded (admin1&ndash;2, adj1&ndash;3, uw1&ndash;3, clerk1&ndash;2); their Oracle accounts are created by the site DBA.</li>
+      </ul>
+      <p class="muted">Sources: <a href="../plsql/pm_security.pks">pm_security.pks</a>, <a href="../sql/oracle/02_seed.sql">02_seed.sql</a>, <a href="architecture.md">architecture.md</a>.</p>
+    </section>
+
+    <section>
+      <h2>Mapping from the reference stack</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Concern</th><th>Reference (dotnetthickclient_code)</th><th>This project</th></tr></thead>
+          <tbody>
+            <tr><td>Client</td><td>VB.NET WinForms MDI, .NET Framework 4.5</td><td>Oracle Forms 6i MDI, 12 forms + menu + PL/SQL library</td></tr>
+            <tr><td>Data access</td><td>ADO.NET to SQL Server</td><td>Native Forms base-table blocks and package calls over Net8</td></tr>
+            <tr><td>Database</td><td>SQL Server, T-SQL stored procedures</td><td>Oracle 8i, PL/SQL packages</td></tr>
+            <tr><td>Batch</td><td>PowerShell + Task Scheduler</td><td><code>pm_batch</code> for DBMS_JOB or SQL*Plus</td></tr>
+            <tr><td>Credentials</td><td>Hard-coded <code>sa</code> password in App.config and docker-compose (defect)</td><td>Personal Oracle accounts; no password in any file</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section>
+      <h2>Build and operational considerations</h2>
+      <ul>
+        <li>Oracle Forms 6i, Oracle 8i, Net8 and SQL*Plus are proprietary, licensed and long out of support. They are not bundled and were not available to build or run this project. A Windows 2000/XP VM with licensed media is the realistic environment.</li>
+        <li>The form modules are text specifications. The binary <code>.fmb</code>, <code>.mmb</code> and <code>.pll</code> files must be built in Forms Builder 6i before <code>compile_forms.bat</code> can run.</li>
+        <li>The SQL and PL/SQL follow Oracle 8i rules (no CASE in PL/SQL, no scalar subqueries in static SQL, NEXTVAL through DUAL, top-N through dynamic SQL). They have not been compiled.</li>
+        <li>Net8 traffic is unencrypted by default in 8i; use Oracle Advanced Security or a private network for anything beyond a demo.</li>
+        <li>Nightly batch scheduling is not configured.</li>
+      </ul>
+      <div class="note"><strong>Scope of this report:</strong> based on project source and configuration, not on a database install, a Forms build, a runtime session, a security audit or an integration test. None of those were run.</div>
+    </section>
+
+    <section>
+      <h2>Key source files</h2>
+      <ul>
+        <li><a href="../install/install.sql">install/install.sql</a> &mdash; database install order.</li>
+        <li><a href="../install/create_app_users.sql">install/create_app_users.sql</a> &mdash; client role, grants and synonyms.</li>
+        <li><a href="../forms/lib/PM_LIB.pll.sql">forms/lib/PM_LIB.pll.sql</a> &mdash; shared client library.</li>
+        <li><a href="../forms/triggers/PM_CLAIM_triggers.sql">forms/triggers/PM_CLAIM_triggers.sql</a> &mdash; claim workflow and payment approval.</li>
+        <li><a href="../plsql/pm_security.pkb">plsql/pm_security.pkb</a> &mdash; permission matrix and audit.</li>
+        <li><a href="../plsql/pm_policies_pkg.pkb">plsql/pm_policies_pkg.pkb</a> &mdash; rating, quote, activate and cancel.</li>
+        <li><a href="../install/compile_forms.bat">install/compile_forms.bat</a> &middot; <a href="../install/run_pm.bat">install/run_pm.bat</a> &mdash; build and launch.</li>
+        <li><a href="test-record.md">docs/test-record.md</a> &mdash; what was checked and what was not.</li>
+      </ul>
+    </section>
+  </main>
+  <footer>Source-property-management-Oracle Forms &middot; technology stack &middot; Source-based report</footer>
+</body>
+</html>

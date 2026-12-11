@@ -1,0 +1,52 @@
+MODULE PM_REFERRAL  -- Underwriting Referral Queue
+FORMAT   Forms-style text specification (NOT a binary .fmb; for review). Build in Forms Builder 6i.
+REQUIRES permission 'policies' to view; 'policies.write' to decide (ADMIN, UNDERWRITER)
+TARGET   Oracle Forms 6i client-server, Windows (unverified against a live runtime)
+TRIGGERS forms/triggers/PM_REFERRAL_triggers.sql
+SERVER   pm_underwriting.queue (REF CURSOR), pm_underwriting.decide
+REFERENCE Follows the reference "Referral Queue" (dotnetthickclient_code, frmReferralQueue.vb and
+         Underwriting.Referrals): status filter, queue grid, and a decision panel with
+         Approve / Decline / Conditional and a note. Rules kept from the reference:
+           - quotes with coverage limit >= 250,000 or a SUBSTANDARD customer are referred
+           - a note is required for DECLINED and CONDITIONAL
+           - DECLINED cancels the quote; APPROVED / CONDITIONAL let PM_POLICY activate it
+           - the person who created the referral cannot decide it (checked on the server)
+
+WINDOW W_REFERRAL  document window, title "Referral Queue"
+CANVAS C_REFERRAL  content canvas 620 x 420 points
+
+BLOCK FILTER  (control block, single record)
+  ITEM STATUS        poplist  PENDING (default) / APPROVED / DECLINED / CONDITIONAL
+  ITEM PB_REFRESH    button "Refresh"
+
+BLOCK QUEUE  (control block, 10 records displayed, scroll bar; filled from the REF CURSOR)
+  ITEM REFERRAL_ID      NUMBER(10)    hidden
+  ITEM POLICY_NO        VARCHAR2(20)  display  width 70   prompt "Policy"
+  ITEM CUSTOMER_NUMBER  VARCHAR2(10)  display  width 70   prompt "Customer #"
+  ITEM CUSTOMER_NAME    VARCHAR2(90)  display  width 130  prompt "Customer"
+  ITEM STATE            VARCHAR2(2)   display  width 25   prompt "St"
+  ITEM COVERAGE_LIMIT   NUMBER(12,2)  display  width 80   prompt "Limit"   format 999,999,990
+  ITEM REASON           VARCHAR2(200) display  width 120  prompt "Reason"  tooltip shows full text
+  ITEM ASSIGNED_NAME    VARCHAR2(60)  display  width 80   prompt "Assigned"
+  ITEM CREATED_AT       DATE          display  width 60   prompt "Referred" format DD-MON-YY
+  ITEM AGE_DAYS         NUMBER(4)     display  width 30   prompt "Days"    VA_ALERT when > 3
+
+BLOCK DECISION  (control block, single record; visible only for PENDING and policies.write)
+  ITEM NOTE             VARCHAR2(200) input multi-line  label="Decision note"
+  ITEM PB_APPROVE       button "Approve"
+  ITEM PB_CONDITIONAL   button "Conditional"
+  ITEM PB_DECLINE       button "Decline"
+
+BLOCK CONTROL
+  ITEM ROW_COUNT        display
+  ITEM PB_POLICY        button "Open Policy"   (GLOBAL.PM_POLICY_NO hand-off, query mode)
+  ITEM PB_CLOSE         button "Close"
+
+LAYOUT (C_REFERRAL, points)
+  FILTER row            10, 10, 600, 30
+  QUEUE grid            10, 45, 600, 230
+  Frame "Decision"      10, 285, 600, 95   NOTE (420 x 60) and the three buttons at the right
+  Bottom row            ROW_COUNT, Open Policy, Close at y = 390
+
+The queue is re-read after every decision, so a row decided by another underwriter at the same
+time disappears instead of being decided twice (the server also refuses: c_conflict).

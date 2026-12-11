@@ -1,0 +1,73 @@
+MODULE PM_CUSTOMER  -- New Customer / Customer Maintenance
+FORMAT   Forms-style text specification (NOT a binary .fmb; for review). Build in Forms Builder 6i.
+REQUIRES permission 'customers' to open; 'customers.write' to save (checked again on the server)
+TARGET   Oracle Forms 6i client-server, Windows (unverified against a live runtime)
+TRIGGERS forms/triggers/PM_CUSTOMER_triggers.sql
+SERVER   pm_customers_pkg.save_customer (18 arguments), pm_customers_pkg.risk_tier_for,
+         pm_customers_pkg.deactivate, pm_customers_pkg.reactivate, pm_customers_pkg.active_policy_count
+REFERENCE Field set follows the reference "New Customer" screen (dotnetthickclient_code,
+         frmCustomerEntry.vb): Customer #, Type, First/Last Name, Company, Email, Phone, Mobile,
+         Address, Address 2, City, State, Zip, Credit Score, Annual Income, Occupation, Risk Tier,
+         buttons Save / Cancel.
+
+OPEN MODES (set by the caller before NEW_FORM / CALL_FORM)
+  GLOBAL.PM_CUSTOMER_MODE = 'NEW'    form opens on an empty record (Policy > New Customer)
+  GLOBAL.PM_CUSTOMER_ID   = <id>     form queries that customer (from Customer Search)
+  neither                            form opens in Enter Query mode
+  The form clears both globals after reading them so a later open does not reuse them.
+
+WINDOW W_CUSTOMER  document window, title "Customer"
+CANVAS C_CUSTOMER  content canvas 620 x 400 points
+
+BLOCK CUSTOMERS  (base table PM_CUSTOMERS; DML through ON-INSERT / ON-UPDATE; delete not allowed)
+  ITEM CUSTOMER_ID      NUMBER(10)     display  hidden
+  ITEM CUSTOMER_NUMBER  VARCHAR2(10)   display  label="Customer #"   query allowed
+  ITEM CUSTOMER_TYPE    CHAR(1)        radio group  I=Individual  C=Commercial  T=Trust  default I
+  ITEM FIRST_NAME       VARCHAR2(40)   input    label="First Name"   required
+  ITEM LAST_NAME        VARCHAR2(40)   input    label="Last Name"    required  query allowed
+  ITEM COMPANY_NAME     VARCHAR2(80)   input    label="Company"      enabled only when type = C
+  ITEM EMAIL            VARCHAR2(80)   input    label="Email"
+  ITEM PHONE            VARCHAR2(20)   input    label="Phone"        query allowed
+  ITEM MOBILE           VARCHAR2(20)   input    label="Mobile"
+  ITEM ADDRESS          VARCHAR2(80)   input    label="Address"
+  ITEM ADDRESS2         VARCHAR2(80)   input    label="Address 2"
+  ITEM CITY             VARCHAR2(40)   input    label="City"
+  ITEM STATE            VARCHAR2(2)    poplist  label="State"  (RG_STATE from PM_STATES)
+  ITEM ZIP              VARCHAR2(10)   input    label="Zip"          query allowed
+  ITEM CREDIT_SCORE     NUMBER(3)      input    label="Credit Score" range 300-850, format 999
+  ITEM ANNUAL_INCOME    NUMBER(12,2)   input    label="Annual Income" format 999,999,990.00
+  ITEM OCCUPATION       VARCHAR2(60)   input    label="Occupation"
+  ITEM RISK_TIER        VARCHAR2(12)   display  label="Risk Tier"    (server result; previewed on entry)
+  ITEM STATUS           VARCHAR2(10)   display  label="Status"
+
+BLOCK CONTROL  (control block, single record)
+  ITEM FULL_NAME        display   header text "<last>, <first>  (<customer #>)"
+  ITEM ACTIVE_POLICIES  display   "Active policies: n"
+  ITEM PB_SAVE          button "Save"        enabled with customers.write
+  ITEM PB_CANCEL        button "Cancel"      discards changes and closes
+  ITEM PB_NEW           button "New"         enabled with customers.write
+  ITEM PB_QUERY         button "Find"
+  ITEM PB_DEACTIVATE    button "Deactivate"  enabled with customers.write, ACTIVE rows only
+  ITEM PB_REACTIVATE    button "Reactivate"  enabled with customers.write, INACTIVE rows only
+  ITEM PB_POLICIES      button "Policies..." enabled with policies, saved rows only
+  ITEM PB_QUOTE         button "New Quote"   enabled with policies.write, ACTIVE rows only
+
+LAYOUT (C_CUSTOMER, points)
+  Row  1  Customer # (display)  Type (radio, horizontal)                 y = 20
+  Row  2  First Name  Last Name                                           y = 50
+  Row  3  Company                                                         y = 80
+  Row  4  Email  Phone  Mobile                                            y = 110
+  Row  5  Address                                                         y = 140
+  Row  6  Address 2                                                       y = 170
+  Row  7  City  State  Zip                                                y = 200
+  Frame "Underwriting information"                                        y = 230 .. 300
+          Credit Score  Annual Income  Occupation  Risk Tier (VA_TIER_*)
+  Button row  Save  Cancel  New  Find  Deactivate  Reactivate  Policies...  New Quote   y = 350
+
+VISUAL ATTRIBUTES
+  VA_TIER_PREFERRED  green text   VA_TIER_STANDARD  black text   VA_TIER_SUBSTANDARD  red text
+  VA_INACTIVE        grey italic
+
+ERRORS
+  ORA-20001 (validation), -20002 (forbidden), -20003 (conflict: duplicate email, active policies on
+  deactivate) are mapped to alerts by PM_ERR.handle_on_error in ON-ERROR.
